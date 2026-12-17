@@ -1,0 +1,35 @@
+{
+  "baseline": [
+    {
+      "date": "2016-01-04",
+      "slot": 3,
+      "n": 549,
+      "sse": 13.891712579338972,
+      "parameter_match": true
+    },
+    {
+      "date": "2018-02-05",
+      "slot": 4,
+      "n": 878,
+      "sse": 2917.6318545344084,
+      "parameter_match": true
+    },
+    {
+      "date": "2019-06-28",
+      "slot": 4,
+      "n": 803,
+      "sse": 13.590135668075307,
+      "parameter_match": true
+    }
+  ],
+  "linear": {
+    "days": 375,
+    "max_abs_sse_diff": 1.1368683772161603e-13
+  },
+  "primary": {
+    "contrasts": 3,
+    "lag": 5,
+    "explicit_hac_and_holm": true
+  },
+  "exploratory_groups": 5
+}

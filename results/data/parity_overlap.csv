@@ -1,0 +1,3 @@
+sample,terms,terms_outside_tens,terms_matching_held_key,train_n,train_n_outside_tens,train_n_matching_held_key,test_n,test_n_matching_held_key,terms_external_q
+strict,19360,9076,6498,743524,348323,283768,523670,212571,0
+inclusive,19360,9076,6498,746606,349848,285172,524748,213071,0

@@ -1,0 +1,50 @@
+{
+  "dates": [
+    "2018-01-02",
+    "2019-06-28"
+  ],
+  "test_days": 375,
+  "counts": {
+    "all": 270920,
+    "paired": 257432,
+    "no_pair": 13488,
+    "gap10": 146816,
+    "gap11_20": 29381,
+    "gap_gt20": 81235,
+    "OTMC": 45725,
+    "ATM": 69227,
+    "OTMP": 65579,
+    "DOTMP": 73126,
+    "short": 177760,
+    "long": 79672,
+    "DOTMC": 3775
+  },
+  "h5": false,
+  "fixed": 0.15895369242211382,
+  "converged_primary": false,
+  "converged_sensitivity": true,
+  "files": {
+    "daily.csv": "e6f30f5c7c411e201e7ea02458b724313fad1adf5459496801b3ad542c2d3800",
+    "daily_fits.csv": "338dc70842881c5b143fb7decf07f7ed653cddfe57626265457d57fbbedab343",
+    "gate.json": "6ea150ebda10dcd600062bd2a82f8c12f0baf86df7452824efb27aa9d2e6c3c4",
+    "gate_continued.json": "7500303061b7839c23eb75a02e9250aa22cad1cba84d9782bea910bf2a6d5e6c",
+    "metrics.csv": "938c7fdf5e276f7aa1a2ccc1ad185e3710e0adc02ec1ec536f12ef0dd0abe104",
+    "primary.csv": "3b584739a7155f55fce1ce6bf85e7b56365f6d88c1515b755010b43727c84d5c",
+    "robustness.csv": "7faab003896c01911b95d85b3a1ab0c5bf00f4e098f071b76d470cdcd0d06fbd",
+    "tests.csv": "bbf01c92abcd30bcabd9eef560d3a5900943039e6d5cb42e04e1389581d85f35",
+    "weights.csv": "f75ee1e6ca7dbf3f9ffb170132f1409d56d63e2236f98f2ba8983efc134591c7"
+  },
+  "analysis_code": {
+    "__init__.py": "35174646f4b5dc6b136a9922712c5f88ff3ff589632e4cee48c4fa542a557f6d",
+    "batch.py": "295f5c52eab262ba908a7eb0b0d46775b4c0aa5b340fb74fec1129ee4da55f9d",
+    "convergence.py": "26666a9ffbf61731a7833bd836d2880fb0215d4dace029b1636b392d65c19d89",
+    "daily.py": "1e8addfe5bf863414d28cec8ed566182b53ce33df2a0b243fe1b8b118fb71f06",
+    "evaluate.py": "7fa98e3bd665a855cdb0d0de8d7d742ba2eb7b4b1ba772362800b1062febfa8f",
+    "fit.py": "e71cd676fb46904cc0ebbd47cea49374336eee6d2cfde743da1753ce7aded07d",
+    "gate.py": "46261b98299c45d61e168ca82f5efe7ae2f248e02110f3886bbf5d9e55371c15",
+    "local.py": "702885b102c8e0ecfca98038e32ed568c73ffdf74c3435b910338b4f66974c3e",
+    "test_daily.py": "e7de94fb7227a5c8f7a9c688510932d3a4e63d1c0e38031b1c2e4aec8e55df06",
+    "test_evaluate.py": "9a460b0a12353a23e73290fbaba2bf43683bcd7454f603462f508ffe31cff2c0",
+    "test_gate.py": "d82cbf4df70d6eca02782d0d6a018dc91a1c8fe6ff0c96f691c707b82ce9bb10"
+  }
+}

@@ -1,0 +1,5 @@
+# Preserve byte-level checksums of the original estimation outputs.
+results/** -text
+*.py text eol=lf
+*.md text eol=lf
+*.sql text eol=lf

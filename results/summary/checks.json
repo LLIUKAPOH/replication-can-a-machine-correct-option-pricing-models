@@ -1,0 +1,19 @@
+{
+  "sessions": 878,
+  "cells": 280,
+  "tests": 9,
+  "paired_h5_quotes": 257432,
+  "model_series": 112,
+  "h5_supported": false,
+  "checks": [
+    "calendar",
+    "paired identifiers and IV hashes",
+    "pooled IVRMSE and IVMAE",
+    "daily surface shapes",
+    "subgroup reconciliation",
+    "published benchmarks",
+    "HAC, z and intervals",
+    "two-sided p-values",
+    "Holm adjustments"
+  ]
+}

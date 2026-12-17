@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "steps": 1000,
+  "inclusive": true,
+  "origins": 877,
+  "first": "2016-01-04",
+  "last": "2019-06-28",
+  "workers": 2,
+  "seconds": 1022.4
+}

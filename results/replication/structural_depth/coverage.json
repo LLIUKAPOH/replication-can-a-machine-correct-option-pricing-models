@@ -1,0 +1,18 @@
+{
+  "pilot": false,
+  "default_design": true,
+  "primary_lag": 5,
+  "planned": [
+    "H1",
+    "H2",
+    "H3a",
+    "H3b"
+  ],
+  "estimated_primary": [],
+  "family_complete": false,
+  "h3_both_edges_supported": null,
+  "missing_shape_rule": "Available dates only. See characteristics.csv for all missing days.",
+  "missing_shape_model_dates": 0,
+  "nonpositive_forecasts": 0,
+  "price_floor_predictions": 0
+}

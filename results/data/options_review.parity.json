@@ -1,0 +1,36 @@
+{
+  "inclusive": {
+    "terms": 19360,
+    "candidates": 1271354,
+    "terms_without_pair": 0,
+    "quotes_without_pair": 0,
+    "terms_using_fallback": 0,
+    "missing_terms_dropped": 0,
+    "missing_quotes_dropped": 0
+  },
+  "strict": {
+    "terms": 19360,
+    "candidates": 1267194,
+    "terms_without_pair": 0,
+    "quotes_without_pair": 0,
+    "terms_using_fallback": 0,
+    "missing_terms_dropped": 0,
+    "missing_quotes_dropped": 0
+  },
+  "tens_only": false,
+  "external_q_supplied": false,
+  "post_bounds": {
+    "strict": {
+      "terms": 19360,
+      "terms_matching_test_mid": 6498,
+      "train_quotes": 743524,
+      "train_quotes_using_test_mid": 283768
+    },
+    "inclusive": {
+      "terms": 19360,
+      "terms_matching_test_mid": 6498,
+      "train_quotes": 746606,
+      "train_quotes_using_test_mid": 285172
+    }
+  }
+}

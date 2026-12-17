@@ -1,0 +1,18 @@
+{
+  "pilot": false,
+  "default_design": true,
+  "primary_lag": 5,
+  "planned": [
+    "H4_BS",
+    "H4_Heston"
+  ],
+  "estimated_primary": [
+    "H4_Heston"
+  ],
+  "family_complete": false,
+  "h3_both_edges_supported": null,
+  "missing_shape_rule": "Available dates only. See characteristics.csv for all missing days.",
+  "missing_shape_model_dates": 0,
+  "nonpositive_forecasts": 0,
+  "price_floor_predictions": 0
+}

@@ -1,0 +1,22 @@
+# Private inputs, quote-level estimates and scratch output
+/data/raw/
+/data/sources/
+/data/private/
+/panel_spx/
+/runs/
+**/private/
+*.parquet
+*.gz
+*.npz
+*.mat
+*.zip
+*.pending
+.env*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store

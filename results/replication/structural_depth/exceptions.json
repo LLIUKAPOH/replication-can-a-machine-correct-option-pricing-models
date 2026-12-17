@@ -1,0 +1,39 @@
+[
+  {
+    "origin": "2016-06-23",
+    "model": "cw",
+    "retry": {
+      "future": {
+        "parameter_order": [
+          "v",
+          "drift",
+          "w",
+          "eta",
+          "rho"
+        ],
+        "params": [
+          0.018793593788344446,
+          1.2240441512028524,
+          1.258173259657116,
+          3.9651929055939052,
+          -0.998825963753124
+        ],
+        "nfev": 166,
+        "cost": 0.03721980476935191,
+        "active_bounds": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "status": 2,
+        "initial_max_nfev": 100,
+        "retry_max_nfev": 300,
+        "reason": "Carr-Wu calibration failed: The maximum number of function evaluations is exceeded.",
+        "review_required": true
+      }
+    },
+    "recovery_script_sha256": "41abcaf87b1808ca3eebf49d7a8d1db4f07be3a5da54b3138867a2476f46a820"
+  }
+]
