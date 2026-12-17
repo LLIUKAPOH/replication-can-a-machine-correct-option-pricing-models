@@ -1,108 +1,64 @@
-# H5 · Когда полезно учитывать расстояние между страйками?
+# H5 · When does the distance between strikes matter?
 
-**Собственный эксперимент команды.** Мы проверяем, улучшается ли восстановление
-подразумеваемой волатильности (IV) внутри одного торгового дня, если для каждой
-скрытой котировки выбирать свой вес нейросети в смеси с линейной интерполяцией.
+**Our model extension.** We test whether choosing a separate neural network weight for each held-out quote improves same-day implied volatility (IV) estimates when we combine the network with linear interpolation.
 
-[Протокол](PROTOCOL.md) · [Выводы и ограничения](RESULTS_RU.md) · [Основные тесты](../../results/contribution/h5/primary.csv) · [Все таблицы](../../results/contribution/h5/)
+[Protocol](PROTOCOL.md) · [Findings and limitations](RESULTS.md) · [Primary tests](../../results/contribution/h5/primary.csv) · [All tables](../../results/contribution/h5/)
 
-## Идея и границы эксперимента
+## Intuition and scope
 
-Пусть нужно восстановить IV колла со страйком 105. Если ближайшие доступные коллы
-с той же экспирацией и временем расчёта имеют страйки 100 и 110, линейная оценка
-равна среднему их IV. Когда соседние страйки расположены дальше друг от друга,
-может оказаться полезной информация со всей поверхности.
+Suppose we want to estimate IV for a call with strike 105. If the closest visible calls with the same expiration and settlement convention have strikes 100 and 110, linear interpolation gives the average of their IVs. When neighboring strikes are farther apart, information from the full surface may be more useful.
 
-* **N** — дневная оценка AHBS + NN3 из [репликации](../../replication/).
-  Каждый день квадратичная модель и трёхслойная сеть обучаются на видимых страйках.
-* **L** — линейная интерполяция IV между ближайшими видимыми страйками слева и справа.
-  Если одной стороны нет, все методы на полной сетке используют N. Основное сравнение
-  ограничено котировками с двумя соседями.
-* **L + w(N − L)** — наша смесь. У первой версии один общий вес. У второй сеть с
-  73 параметрами формирует вес от 0 до 1 по семи признакам. В их числе разрыв между
-  страйками, ликвидность соседей и расхождение прогнозов. Сеть сама выбирает вес.
-  В модели нет фиксированного порога расстояния и требования монотонности.
+* **N** is the daily AHBS + NN3 estimate from the [replication](../../replication/). We fit the quadratic model and the three-hidden-layer network each day using visible strikes.
+* **L** is the linear interpolation of IV between the closest visible strikes on the left and right. When either side is missing, all methods use N in the full-grid analysis. The primary comparison requires both neighbors.
+* **L + w(N − L)** is our mixture. One version uses a single weight. The other uses a network with 73 parameters to estimate a weight between 0 and 1 from seven features. These include the gap between strikes, liquidity at neighboring strikes and disagreement between the forecasts. The network learns the weight without a fixed distance threshold or a monotonicity constraint.
 
-Разделение по страйкам действует ежедневно. Видимыми считаются только страйки,
-кратные 10. Для дивидендной доходности используются пары пут–колл из этой же
-части сетки. После исходных фильтров цена, IV, спред и объём скрытой котировки
-не входят в признаки. Разделение по времени применяется к обучению весов смеси.
+We split the strikes each day. Only strikes divisible by 10 are visible. The call–put pairs used to estimate dividend yields come from this same subset. After the initial filters, the hidden quote’s price, IV, spread and volume are excluded from the features. We also split the dates to train and evaluate the mixture weights.
 
-| Этап | Сессии | Скрытых котировок | Из них с двумя соседями |
-| --- | ---: | ---: | ---: |
-| Обучение весов, 04.01.2016–29.12.2017 | 503 | 252 750 | 237 188 |
-| Проверка с фиксированными параметрами сети весов, 02.01.2018–28.06.2019 | 375 | 270 920 | 257 432 |
+| Stage | Sessions | Hidden quotes | With both neighbors |
+|---|---:|---:|---:|
+| Train weights, Jan 4, 2016 – Dec 29, 2017 | 503 | 252,750 | 237,188 |
+| Evaluate with the weight network frozen, Jan 2, 2018 – Jun 28, 2019 | 375 | 270,920 | 257,432 |
 
-## Запуск из корня проекта
+## Run from the project root
 
-Если нужны только статистики, выполните `python -m verification`. Команда использует
-сохранённые агрегаты и стандартную библиотеку Python. Найдите три строки H5
-в таблице из девяти сравнений.
+To check the statistics alone, run `python -m verification`. The command uses the saved aggregates and the Python standard library. Look for the three H5 rows in the table of nine comparisons.
 
-После [установки зависимостей](../../README.md) можно проверить расчёт
-признаков, разделение выборки, градиент сети, поправку Холма и работу с пропусками.
-Без собственной панели выполняются 10 тестов, ещё 3 интеграционных теста пропускаются.
+After [installing the dependencies](../../README.md), test feature construction, sample splits, network gradients, the Holm adjustment and missing observations. Without the private panel, ten tests run and three integration tests are skipped.
 
 ```bash
 python -m unittest -v contribution.h5.test_daily contribution.h5.test_gate contribution.h5.test_evaluate
 ```
 
-Для полного расчёта нужен только файл `panel_spx/options_train_parity.parquet`.
-Если он ещё не собран, подготовьте [исходные выгрузки](../../data/README.md)
-и выполните `python -m data_tools.build --stage options`.
-Предварительный запуск моделей из раздела репликации не требуется.
+The full H5 run needs only `panel_spx/options_train_parity.parquet`. If the file is missing, prepare the [input exports](../../data/README.md) and run `python -m data_tools.build --stage options`. H5 can run independently of the replication models.
 
 ```bash
 python -m contribution.h5 --workers 2
 ```
 
-Эта команда эквивалентна `python reproduce.py h5 --workers 2`.
-Она выполняет весь цикл на одной машине. Параметр `--workers` задаёт от 1 до 4
-одновременных дневных расчётов. При прерывании повторите ту же команду.
-Программа продолжит с проверенных промежуточных файлов.
+This command is equivalent to `python reproduce.py h5 --workers 2`. It runs every step on one machine. Set `--workers` to a value from 1 to 4 for parallel daily fits. After an interruption, repeat the same command to resume from verified checkpoints.
 
-* **Эталонные таблицы** находятся в `results/contribution/h5/`. Они остаются неизменными.
-* **Новые результаты** доступны в `runs/contribution/h5/`. В первую очередь откройте
-  `primary.csv`, затем `verification.json`.
-* **Закрытые прогнозы** по отдельным котировкам остаются в `runs/private/h5/`.
-  Файлы `slot3.zip`, `slot4.zip` и `slot5.zip` делят все 878 дат на три
-  непересекающиеся части. Сохраните их для проверки паритета. Не публикуйте эту папку.
+* **Reference tables** stay unchanged in `results/contribution/h5/`.
+* **New results** appear in `runs/contribution/h5/`. Start with `primary.csv` and then open `verification.json`.
+* **Private quote-level predictions** stay in `runs/private/h5/`. The files `slot3.zip`, `slot4.zip` and `slot5.zip` divide the 878 dates into three disjoint groups. Keep them for the parity check. Do not publish this folder.
 
-Перед расчётом проверяются календарь, состав контрактов, страйки паритета, цены
-покупки и продажи, объёмы. Порядок строк и сжатие Parquet на эту проверку не влияют.
-Каждый новый запуск сохраняет фактический SHA-256 входного файла, исходников и
-версии библиотек. Совмещать промежуточные файлы разных запусков нельзя. При изменении
-конфигурации сохраните обе прежние папки из `runs/` отдельно. Версии данных WRDS
-с исправленными котировками могут не пройти проверку состава.
+Before estimation, the program checks the calendar, contracts, parity strikes, bids, asks and volumes. The check is independent of row order and Parquet compression. Each new run records SHA-256 hashes of the actual input file and source code, along with library versions. Keep checkpoints from different runs separate. When changing the configuration, archive both previous output folders under `runs/`. WRDS data vintages with revised quotes may fail the sample check.
 
-## Порядок вычислений
+## Computation order
 
-| Модуль | Что проверять |
-| --- | --- |
-| [`__main__.py`](__main__.py) | Последовательность этапов и число рабочих процессов |
-| [daily.py](daily.py), [batch.py](batch.py) | Календарь, разделение по страйкам и прогнозы AHBS + NN3 |
-| [local.py](local.py) | Подбор соседей, признаки и формула смеси |
-| [gate.py](gate.py), [fit.py](fit.py) | Постоянный вес и обучение сети на раннем периоде |
-| [convergence.py](convergence.py) | Продолжение оптимизации для проверки сходимости |
-| [evaluate.py](evaluate.py) | Ошибки и три основных сравнения на позднем периоде |
-| [verify.py](verify.py) | Сверка NN3, проверка интерполяции через SQL, независимый расчёт статистик и анализ подгрупп |
+| Module | Purpose |
+|---|---|
+| [`__main__.py`](__main__.py) | Stage order and number of workers |
+| [daily.py](daily.py), [batch.py](batch.py) | Trading calendar, strike split and AHBS + NN3 predictions |
+| [local.py](local.py) | Neighbor selection, features and mixture formula |
+| [gate.py](gate.py), [fit.py](fit.py) | Estimate the constant weight and train the network on the early period |
+| [convergence.py](convergence.py) | Continue optimization to check convergence |
+| [evaluate.py](evaluate.py) | Errors and three primary comparisons on the later period |
+| [verify.py](verify.py) | Cross-check NN3, verify interpolation in SQL, recompute statistics independently and analyze subgroups |
 
-## Чтение таблиц
+## Reading the tables
 
-В [таблице метрик](../../results/contribution/h5/metrics.csv) столбец `sample`
-различает котировки с двумя соседями (`paired`), полную сетку (`all`) и котировки
-без пары (`no_pair`). Значения `ahbs_nn3`, `linear`, `fixed`, `adaptive` и
-`continued` обозначают дневную модель, линейную интерполяцию, смесь с постоянным
-весом, основную адаптивную смесь и её версию после продолжения оптимизации.
+In the [metrics table](../../results/contribution/h5/metrics.csv), `sample` distinguishes quotes with both neighbors (`paired`), the full grid (`all`) and quotes missing a neighbor (`no_pair`). The model names `ahbs_nn3`, `linear`, `fixed`, `adaptive` and `continued` refer to the daily model, linear interpolation, the constant-weight mixture, the primary adaptive mixture and the adaptive mixture after further optimization.
 
-В [основных тестах](../../results/contribution/h5/primary.csv) поле `reduction_pct_of_baseline`
-показывает процент снижения IVRMSE. Двусторонние p относятся к разности MSE.
-Для общей поддержки H5 нужны все три положительные разности при `holm_p < 0.05`.
-[Группы по сроку и расстоянию](../../results/contribution/h5/segments_exploratory.csv)
-проверяли дополнительно. Они не меняют основной критерий.
+In the [primary tests](../../results/contribution/h5/primary.csv), `reduction_pct_of_baseline` is the percentage reduction in IVRMSE. Two-sided p-values refer to the difference in MSE. Full support for H5 requires three positive differences with `holm_p < 0.05`. [Maturity and strike-gap subgroups](../../results/contribution/h5/segments_exploratory.csv) are supplementary and do not change the primary decision rule.
 
-В новых результатах `daily.csv` содержит дневные суммы ошибок, `weights.csv` —
-распределение весов, `tests.csv` и `robustness.csv` — проверки устойчивости.
-Файлы `gate.json` и `gate_continued.json` сохраняют веса и параметры оптимизации.
-Хеши в эталонных файлах описывают исходный расчёт до реорганизации модулей.
-При повторении сравнивайте численные результаты с учётом различий BLAS и платформы.
+In new runs, `daily.csv` contains daily error totals, `weights.csv` reports the weight distribution, and `tests.csv` and `robustness.csv` contain sensitivity checks. The files `gate.json` and `gate_continued.json` store weights and optimizer settings. Hashes in the reference files describe the original run before the modules were reorganized. Allow for BLAS and platform differences when comparing new estimates.

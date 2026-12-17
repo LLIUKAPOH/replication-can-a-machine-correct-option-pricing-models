@@ -1,51 +1,20 @@
-# H5. Помогает ли меняющийся вес нейросети при интерполяции IV?
+# H5 · Does varying the network weight improve IV interpolation?
 
-Спецификация от 17.12.2026 до сравнения методов на поздней выборке.
-Это исследовательское расширение репликации. Результаты родственных моделей на этом
-календаре уже известны. Мотивацией служит чувствительность линейной интерполяции
-к расстоянию между соседними страйками на данных 2016–2017.
+We specified this experiment on December 17, 2026, before comparing the methods on the later sample. This is an exploratory extension of the replication. We had already seen results for related models on the same calendar. The 2016–2017 data suggested that linear interpolation was sensitive to the distance between neighboring strikes.
 
-[Как повторить расчёт](README.md) · [Результаты](RESULTS_RU.md)
+[Reproduction guide](README.md) · [Results](RESULTS.md)
 
-## Информация и сравнение
+## Information and comparisons
 
-- Берём SPX с mid > 0,125 и q из паритета на страйках, кратных 10.
-  В каждой сессии видны котировки только таких страйков. Весь остальной ряд
-  служит запросами. Цена, IV, объём и спред запроса закрыты для обоих экспертов
-  и расчёта признаков. Выборка условна на прохождении исходных фильтров котировки.
-- Первый эксперт повторяет AHBS + NN3 из репликации с ежедневной оценкой
-  на видимых строках, инициализацией 42 + ГГГГММДД, z-нормировкой и лимитом 1 000 шагов SCG.
-- Второй эксперт линейно интерполирует IV по страйку между ближайшими видимыми
-  соседями слева и справа. Дата, тип опциона, экспирация и AM/PM совпадают.
-  Основное сравнение ограничено общими запросами с двумя соседями.
-  Дополнительно на всей сетке для пропусков без двух соседей используем
-  один и тот же прогноз AHBS + NN3 во всех четырёх спецификациях.
-- Постоянный вес w для AHBS + NN3 минимизирует MSE смеси с ограничением [0,1].
-  Переменный вес даёт маленькая сеть с одним скрытым слоем из восьми tanh
-  и выходом sigmoid. Входами служат S/K, логарифм срока, логарифм
-  разрыва между соседями, делённого на текущий уровень индекса, асимметрия позиции,
-  среднее двух значений log(1 + объём), логарифм среднего относительного спреда
-  видимых соседей с нижней границей 10⁻⁸ и log(1 + |N − L|), где N и L измеряются в
-  процентных пунктах IV. [Точная реализация признаков](local.py).
-- Стандартизация, подбор постоянного веса и обучение сети весов по MSE проводятся
-  строго на запросах с двумя соседями за 2016–2017. Дневной эксперт никогда
-  не обучается на запросах своего дня. Один запуск сети весов с seed 42,
-  штрафом L2 0,0001 на матрицы весов при MSE, делённой на MSE линейной
-  интерполяции на обучении. Оптимизатор L-BFGS-B, максимум 300 итераций.
-  Без подбора конфигурации, начальных значений и порогов по тесту.
-- Период оценки с 02.01.2018 по 28.06.2019. Весовая сеть заморожена,
-  а дневная поверхность оценивается на видимых страйках текущего дня.
-  Это интерполяция в день наблюдения, без прогноза на будущую дату.
+- Use SPX options with a midpoint above 0.125 and dividend yield q from put–call parity at strikes divisible by 10. Only quotes at these strikes are visible in each session. The other quotes are targets. Both component models and the feature calculations exclude the target’s price, IV, volume and spread. The sample is conditional on passing the initial quote filters.
+- The first component reproduces AHBS + NN3. Fit it daily on visible quotes using seed 42 + YYYYMMDD, z-score standardization and up to 1,000 SCG steps.
+- The second component linearly interpolates IV across strikes between the nearest visible neighbors on each side. Match the date, option type, expiration and AM/PM settlement. Compare all methods on the same targets with two neighbors. In the supplementary full-grid analysis, use the same AHBS + NN3 prediction for all four methods when either neighbor is missing.
+- Choose the constant AHBS + NN3 weight w that minimizes the mixture’s MSE over [0, 1]. For the variable weight, use a network with one hidden layer of eight tanh units and a sigmoid output. The seven inputs are S/K, log time to expiration, the log of the gap between neighboring strikes divided by the current index level, position asymmetry, the average of the two log(1 + volume) values, the log of the mean relative spread of visible neighbors with a floor of 10⁻⁸, and log(1 + |N − L|), with N and L in IV percentage points. [Exact feature definitions](local.py).
+- Estimate scaling parameters, fit the constant weight and train the weight network only on targets with both neighbors in 2016–2017. The daily component never trains on its own day’s targets. Fit the weight network once with seed 42. Divide its MSE by the training MSE of linear interpolation and apply an L2 penalty of 0.0001 to the weight matrices. Use L-BFGS-B with a 300-iteration limit. Keep the configuration, initialization and thresholds independent of test performance.
+- Evaluate from January 2, 2018 through June 28, 2019. Freeze the weight network and refit the daily surface on visible strikes each day. The task is same-day interpolation. It does not forecast a future date.
 
-## Критерий
+## Decision rule
 
-Основные сравнения с AHBS + NN3, линейной интерполяцией и постоянной смесью.
-Для каждого H0 означает нулевую разность MSE. Вычитаем MSE адаптивной смеси
-из MSE конкурента. У всех контрактов равный вес. Для каждой пары используем
-дневные суммы разностей потерь и число контрактов, двусторонний тест с поправкой
-Ньюи и Уэста, лаг 5, доверительный интервал 95% и поправку Холма по трём p.
-Полная поддержка H5 требует трёх положительных разностей с p после Холма < 0,05.
-Лаги 10 и 21 проверяют чувствительность вывода. Метрики IVRMSE, IVMAE,
-ценовые ошибки, попадание внутрь bid–ask, монотонность и выпуклость по страйку,
-группы разрыва 10, (10,20] и >20, а также сроки до 60 и свыше 60 дней
-показываем дополнительно. Заранее заданный критерий от них не зависит.
+Compare the adaptive mixture with AHBS + NN3, linear interpolation and the constant-weight mixture. For each comparison, the null hypothesis is zero difference in MSE. Subtract the adaptive mixture’s MSE from the benchmark’s MSE. Each contract has equal weight. Use daily sums of loss differences and contract counts for a two-sided test with Newey–West standard errors, five lags and a 95% confidence interval. Apply Holm’s adjustment to the three p-values.
+
+Full support for H5 requires three positive differences with Holm-adjusted p-values below 0.05. Check sensitivity at lags 10 and 21. Supplementary results cover IVRMSE, IVMAE, price errors, bid–ask coverage, monotonicity and convexity across strikes, gaps of 10, (10, 20] and above 20 points, and maturities of up to 60 days and over 60 days. These checks do not change the prespecified decision rule.

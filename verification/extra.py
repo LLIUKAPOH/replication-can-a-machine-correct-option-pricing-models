@@ -108,4 +108,4 @@ if __name__ == "__main__":
     check_table1(source / "data")
     check_persistence(source / "contribution/persistence", Path("runs/verified/robustness.csv"))
     check_vix(source / "contribution/vix_pilot")
-    print("Дополнительно сверены таблица 1, три сценария для одинаковых контрактов и пилот VIX.")
+    print("Also verified Table 1, three matched-contract scenarios and the VIX pilot.")

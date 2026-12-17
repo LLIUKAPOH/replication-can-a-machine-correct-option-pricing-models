@@ -1,25 +1,25 @@
-# Таблицы 2–3 · Дневные поверхности
+# Tables 2–3 · Daily IV surfaces
 
-[Оценка на одной дате](fit.py) · [Контроль калибровки](diagnostics.py) · [BS и AHBS](../../results/replication/depth/metrics.csv) · [Carr–Wu и Heston](../../results/replication/structural_depth/metrics.csv)
+[Daily estimation](fit.py) · [Calibration diagnostics](diagnostics.py) · [BS and AHBS](../../results/replication/depth/metrics.csv) · [Carr–Wu and Heston](../../results/replication/structural_depth/metrics.csv)
 
-Запуск из корня после сборки `options.parquet` — `python reproduce.py surface --workers 2`. Для каждой базовой модели сравниваются её прогноз и пять вариантов с нейросетями NN1–NN5.
+After building `options.parquet`, run `python reproduce.py surface --workers 2` from the project root. For each baseline, we compare its predictions with five neural variants, NN1–NN5.
 
-| Горизонт | На каких данных обучаем | На чём проверяем |
+| Horizon in sessions | Training observations | Evaluation sample |
 |---|---|---|
-| 0 | Страйки, кратные 10 | Остальные страйки этой же даты. 878 сессий, 523 670 котировок |
-| 1 | Все доступные котировки дня t | Через одну торговую сессию. 877 сессий, 1 265 938 котировок |
-| 5 | Та же оценка дня t | Через 5 сессий. 873 сессии, 1 261 148 котировок |
-| 21 | Та же оценка дня t | Через 21 сессию. 857 сессий, 1 242 400 котировок |
+| 0 | Strikes divisible by 10 | Remaining strikes on the same day. 878 sessions, 523,670 quotes |
+| 1 | All eligible quotes on day t | One session later. 877 sessions, 1,265,938 quotes |
+| 5 | Same fit from day t | Five sessions later. 873 sessions, 1,261,148 quotes |
+| 21 | Same fit from day t | Twenty-one sessions later. 857 sessions, 1,242,400 quotes |
 
-В горизонтах 1, 5, 21 параметры зафиксированы на дате обучения. Поверхность оценивается на фактических координатах S/K и сроках целевого дня. У Heston используются также ставки и дивидендная доходность этого дня. Сравнение прогноза одного и того же контракта на информации исходного дня вынесено в [отдельный эксперимент](../../contribution/persistence/README.md).
+For horizons 1, 5 and 21, the parameters stay fixed at their training-date values. We evaluate each surface at the observed S/K ratios and maturities on the target date. Heston also uses the target date’s interest rates and dividend yields. A [separate experiment](../../contribution/persistence/README.md) forecasts IV for the same contract using information available on the initial date.
 
-Для горизонта 0 исходный расчёт дивидендной доходности может затрагивать скрытую цену. [Проверка с паритетом по обучающим страйкам](../../contribution/parity/README.md) оценивает масштаб проблемы для AHBS + NN3. Главные H1–H3 используют только горизонт 1.
+At horizon 0, the standard dividend yield calculation can use a hidden quote. Our [training-strike parity check](../../contribution/parity/README.md) measures the effect for AHBS + NN3. The primary H1–H3 comparisons use only horizon 1.
 
-По структуре таблиц приведены 4 горизонта × 4 модели × 6 вариантов для таблицы 2 и 2 горизонта × 4 модели × 2 варианта × 7 групп для таблицы 3. Для повторения одной части в новом каталоге достаточно одной из команд.
+Table 2 covers 4 horizons × 4 models × 6 variants. Table 3 covers 2 horizons × 4 models × 2 variants × 7 groups. To repeat either set of model fits in a fresh directory, run one of the following commands.
 
 ```bash
 python -m replication surface --models bs ahbs --depths 1 2 3 4 5 --workers 2 --output runs/example_bs_ahbs
 python -m replication surface --models cw heston --depths 1 2 3 4 5 --workers 2 --output runs/example_cw_heston
 ```
 
-Ручные команды создают отдельные каталоги для проверки спецификации. Для стандартного объединения результатов используйте `python reproduce.py surface`.
+These manual commands use separate directories for inspecting individual specifications. Use `python reproduce.py surface` to produce the standard inputs for joint inference.

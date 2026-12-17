@@ -1,18 +1,18 @@
-# Проверка паритета пут–колл
+# Put–call parity check
 
-**Вопрос.** Может ли цена скрытого опциона влиять на данные для обучения? В основной внутридневной задаче модель видит только страйки, кратные 10. При построении IV по всей цепочке ближайшая к споту пара пут–колл иногда содержит скрытый страйк. Полученную через эту пару дивидендную доходность q используют для расчёта IV на других страйках.
+**Can a hidden option price affect the training data?** In the main same-day exercise, the model sees only strikes divisible by 10. When we construct IV from the full chain, the call–put pair closest to spot can include a hidden strike. The dividend yield q implied by that pair then enters the IV calculation at other strikes.
 
-[В статье, разделы 4 и 5.1](https://pure.eur.nl/ws/files/146016267/Can_a_Machine_Correct_Option_Pricing_Models_.pdf#page=8), описаны паритет и разбиение страйков. Из текста нельзя установить, пересчитывали ли авторы q после разделения. Ниже приведён аудит нашей реализации.
+[Sections 4 and 5.1 of the paper](https://pure.eur.nl/ws/files/146016267/Can_a_Machine_Correct_Option_Pricing_Models_.pdf#page=8) describe put–call parity and the strike split. The paper leaves open whether the authors recalculated q after the split. The audit below covers our implementation.
 
-| Выбор страйка для паритета | Обучающие IV, в которых использована тестовая цена | IVRMSE у AHBS + NN3, п.п. |
+| Eligible strikes for parity | Training IVs affected by a test quote | AHBS + NN3 IVRMSE, pp |
 |---|---:|---:|
-| [Вся цепочка](../../results/data/options_review.parity.json) | 283 768 из 743 524 | 0,165571 |
-| [Только обучающие страйки](../../results/data/options_train_parity.parity.json) | 0 из 743 524 | 0,166153 |
+| [Full chain](../../results/data/options_review.parity.json) | 283,768 of 743,524 | 0.165571 |
+| [Training strikes only](../../results/data/options_train_parity.parity.json) | 0 of 743,524 | 0.166153 |
 
-На одних и тех же 523 670 скрытых контрактах за 878 сессий IVRMSE выросла на **0,351%**. Смена q влияет и на обучающие, и на тестовые IV. Это проверка чувствительности всей процедуры для AHBS + NN3. Величина эффекта для остальных моделей не оценена. На H1–H3 с горизонтом в одну сессию это пересечение не распространяется. В H5 изначально взят второй вариант.
+On the same 523,670 held-out contract observations across 878 sessions, IVRMSE rose by **0.351%**. Changing q affects both training and test IVs, so the comparison measures the sensitivity of the entire AHBS + NN3 procedure. We did not estimate the effect for other models. This overlap does not affect the one-session H1–H3 comparisons. H5 uses the second approach throughout.
 
-- `python -m contribution.parity` проверяет [дневные суммы](../../results/contribution/parity/daily.csv) и вычисляет [сводку](../../results/summary/parity_summary.json) без котировок.
-- `python reproduce.py parity` заново собирает сравнение после запусков `surface` и `h5`. Используются дневные прогнозы AHBS + NN3 до смешивания, включая 503 ранние даты. Сверяется хеш идентификаторов скрытых контрактов для каждого дня.
-- Для отдельного обучения строгой версии без смеси используйте `python -m replication surface --models ahbs --depths 3 --split same --parity tens --output runs/strict_example`. Основной файл с котировками и вариант с ограниченным паритетом должны находиться в `panel_spx/`.
+- `python -m contribution.parity` checks the [daily totals](../../results/contribution/parity/daily.csv) and recomputes the [summary](../../results/summary/parity_summary.json) without raw quotes.
+- `python reproduce.py parity` rebuilds the comparison after `surface` and `h5`. It uses the daily AHBS + NN3 forecasts before mixing, including the 503 early dates. It checks the hash of the held-out contract identifiers for each day.
+- To fit the restricted version separately, run `python -m replication surface --models ahbs --depths 3 --split same --parity tens --output runs/strict_example`. Place both the standard and restricted parity panels in `panel_spx/`.
 
-[Код сравнения](__main__.py) · [Формирование пар](../../data_tools/prepare_options.py)
+[Comparison code](__main__.py) · [Pair selection](../../data_tools/prepare_options.py)

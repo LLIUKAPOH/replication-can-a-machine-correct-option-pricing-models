@@ -1,18 +1,18 @@
-# Таблица 4 · Панель опционов
+# Table 4 · Option panel
 
-[Оценка и отбор дат](fit.py) · [BS](../../results/replication/panel_bs/metrics.csv) · [Heston](../../results/replication/panel_heston/metrics.csv) · [Совместные тесты H4](../../results/inference/hypotheses_joint.csv)
+[Estimation and date selection](fit.py) · [BS](../../results/replication/panel_bs/metrics.csv) · [Heston](../../results/replication/panel_heston/metrics.csv) · [Joint H4 tests](../../results/inference/hypotheses_joint.csv)
 
-Команда `python reproduce.py panel` сначала оценивает BS, затем Heston. Оба варианта используют `options.parquet` и `daily_extended.parquet`. Раздел 6 статьи воспроизведён с заменами в дневных рядах. [Источники и построение признаков](../../data/README.md).
+Run `python reproduce.py panel` to fit BS and then Heston. Both use `options.parquet` and `daily_extended.parquet`. Our replication of Section 6 uses proxies for several daily series. [Sources and predictor construction](../../data/README.md).
 
-| Выборка | Период | Торговых сессий | Котировок |
+| Sample | Period | Sessions | Quotes |
 |---|---|---:|---:|
-| Обучение | 04.01.2016–29.12.2017 | 503 | 604 749 |
-| Оценка | 02.01.2018–28.06.2019 | 375 | 662 445 |
+| Training | Jan 4, 2016 – Dec 29, 2017 | 503 | 604,749 |
+| Evaluation | Jan 2, 2018 – Jun 28, 2019 | 375 | 662,445 |
 
-NN3 использует S/K и срок до экспирации. NN3F добавляет VIX, LTV, оценку LTP, реализованную волатильность, EPU, пересмотренный ADS и изменения двух спредов. В Heston обе версии используют дневную оценку спотовой дисперсии. Масштабирование оценивается на обучении. В целевой функции обучения сети суммарный вес любой даты одинаков. Каждая котировка внутри дня получает вес 1/(T × nₜ).
+NN3 uses S/K and time to expiration. NN3F adds VIX, LTV, an LTP estimate, realized volatility, EPU, revised ADS and changes in two yield spreads. Both Heston variants use a daily estimate of spot variance. Scaling parameters come from the training sample. The neural training objective gives each date the same total weight. Each quote on date t has weight 1/(T × nₜ).
 
-В `metrics.csv` для части A выберите `period=test` и `unit=quote`. В части B сравниваются четыре характеристики поверхности по всем 878 сессиям, `period=whole` и `unit=daily`. Строки `test_unflagged` и `test_ex_stress` — дополнительные срезы, которые используют уже обученные модели.
+For Panel A, select `period=test` and `unit=quote` in `metrics.csv`. Panel B compares four surface characteristics across all 878 sessions using `period=whole` and `unit=daily`. The `test_unflagged` and `test_ex_stress` rows evaluate the fitted models on additional subsamples.
 
-Для H4 используются только поздние даты. Вместе с котировками фиксируются фактические дневные показатели. Некоторые из них строятся по опционам текущего дня, ADS доступен в пересмотренном виде. Выигрыш показывает точность условной оценки поверхности при этих признаках. Прогноз до закрытия предыдущей сессии здесь не проверялся.
+H4 uses only the later dates for evaluation. Predictors reflect conditions on the quote date. Some use same-day option prices, and the ADS series includes revisions. The reported gain measures conditional surface accuracy given these inputs. The exercise does not test forecasts made by the previous session’s close.
 
-В `importance.csv` приведён прирост IVRMSE при фиксации одного входа на нуле исходной шкалы (`zero_raw`) или на обучающем среднем (`zero_scaled`). Параметры сети фиксированы. [Варианты с повторным обучением без VIX](../../contribution/vix_pilot/README.md) оценивались только в пилоте.
+The `importance.csv` file reports increases in IVRMSE when one input is set to zero on its original scale (`zero_raw`) or to its training mean (`zero_scaled`). Network parameters stay fixed. We [retrained networks without VIX](../../contribution/vix_pilot/README.md) only in the pilot.

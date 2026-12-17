@@ -44,9 +44,9 @@ def check_inputs(stage):
     missing = sorted(name for name in required if not (INPUTS / name).is_file())
     if missing:
         raise SystemExit(
-            "В panel_spx/ отсутствуют "
+            "Missing files in panel_spx/ — "
             + ", ".join(missing)
-            + ". См. data/README.md. Для сверки без WRDS запустите python reproduce.py"
+            + ". See data/README.md. Run python reproduce.py to verify results without WRDS."
         )
 
 
@@ -63,7 +63,7 @@ def join():
     names = ["depth", "panel_bs", "panel_heston"]
     missing = [name for name in names if not (REP / name / "complete.json").is_file()]
     if missing:
-        raise SystemExit("Нужны завершённые расчёты в runs/replication/ для " + ", ".join(missing))
+        raise SystemExit("Complete the following runs in runs/replication/ first — " + ", ".join(missing))
     from tempfile import TemporaryDirectory
 
     dest = RUNS / "inference"
@@ -86,7 +86,7 @@ def persistence(workers):
     ):
         dest = RUNS / "contribution" / "persistence" / variant
         if (dest / "summary.json").exists():
-            print("Завершённый дополнительный расчёт сохранён", dest)
+            print("Keeping the completed supplementary run in", dest)
             continue
         launch("contribution.persistence.fit", "--workers", workers, "--output", dest, *options)
 
@@ -132,7 +132,7 @@ def main():
             "bs",
             "ahbs",
         )
-        print("Пробный запуск завершён. См. runs/pilot/metrics.csv")
+        print("Pilot complete. See runs/pilot/metrics.csv")
         return
     if stage in ("surface", "all"):
         for name, models in (("depth", ("bs", "ahbs")), ("structural_depth", ("cw", "heston"))):
@@ -163,7 +163,7 @@ def main():
             or not (RUNS / "private/h5/slot5.zip").exists()
         ):
             raise SystemExit(
-                "Сначала запустите python reproduce.py surface и python reproduce.py h5"
+                "Run python reproduce.py surface and python reproduce.py h5 first."
             )
         launch("contribution.parity", "--rebuild")
     if stage in ("persistence", "all"):

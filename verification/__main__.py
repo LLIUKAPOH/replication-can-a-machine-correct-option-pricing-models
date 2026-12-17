@@ -1,4 +1,4 @@
-"""Сверить итоговые таблицы SPX без доступа к WRDS и без обучения моделей."""
+"""Verify the SPX results without WRDS access or model training."""
 
 import argparse
 import csv
@@ -23,7 +23,7 @@ def run(source, output):
     require(
         output.resolve() != source.resolve()
         and not any(output.resolve().is_relative_to((source / d).resolve()) for d in protected),
-        "Укажите выходную папку отдельно от входных таблиц.",
+        "Choose an output directory separate from the input tables.",
     )
     series, dates = load_samples(source)
     tests = verify_tests(source, series)
@@ -59,15 +59,15 @@ def run(source, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=Path("results"), help="Каталог агрегатов")
-    parser.add_argument("--output", type=Path, default=Path("runs/verified"), help="Каталог отчёта")
+    parser.add_argument("--source", type=Path, default=Path("results"), help="Directory containing aggregate results")
+    parser.add_argument("--output", type=Path, default=Path("runs/verified"), help="Directory for the verification report")
     args = parser.parse_args()
     try:
         tests, summary = run(args.source, args.output)
     except (OSError, KeyError, ValueError, ArithmeticError, csv.Error) as error:
-        parser.exit(1, f"Проверка остановлена. {error}\n")
-    print("Сверены 280 ячеек и 9 основных сравнений. Снижение IVRMSE указано в процентах.")
-    print(f"{'Тест':<16} {'Снижение':>10} {'z':>10} {'p Холма':>13} {'p по шести':>13}")
+        parser.exit(1, f"Verification stopped. {error}\n")
+    print("Verified 280 cells and 9 primary comparisons. IVRMSE reductions are percentages.")
+    print(f"{'Test':<16} {'Reduction':>10} {'z':>10} {'Holm p':>13} {'Holm p (6)':>13}")
     for r in tests:
         global_p = r["holm_all_six_p"]
         last = "—" if global_p is None else f"{global_p:.5g}"
@@ -78,9 +78,9 @@ def main():
     for r in summary:
         if r["horizon"] == "all":
             print(
-                f"Таблица {r['table']} · расхождение ≤ 0,10 п.п. в {r['within_010_pp']} из {r['cells']} ячеек"
+                f"Table {r['table']} · {r['within_010_pp']} of {r['cells']} cells within 0.10 pp of the paper"
             )
-    print(f"Отчёт сохранён в {args.output}")
+    print(f"Report saved to {args.output}")
 
 
 if __name__ == "__main__":

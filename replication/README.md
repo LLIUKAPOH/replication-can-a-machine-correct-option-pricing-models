@@ -1,20 +1,20 @@
-# Репликация исследования
+# Replicating the study
 
-В [разделе 5](surface/README.md) модели оцениваются заново в каждый торговый день. В [разделе 6](panel/README.md) одна модель обучается на всей ранней части панели. Для обеих задач используем единые функции подготовки данных и оценки ошибки.
+In [Section 5](surface/README.md), we refit the models each trading day. In [Section 6](panel/README.md), each model is trained on the entire early part of the panel. Both tasks share data preparation and error measurement routines.
 
-| Файл | За что отвечает |
+| File | Purpose |
 |---|---|
-| [data.py](data.py) | Проверки календаря, выборки, входных переменных и разбиения по срокам |
-| [baselines.py](baselines.py) · [heston.py](heston.py) | BS, AHBS, Carr–Wu и Heston |
-| [network.py](network.py) | Инициализация, стандартизация, прямой проход, обратное распространение и SCG |
-| [metrics.py](metrics.py) | Ошибки IV и цен, попадание в спред, выпуклость и монотонность |
-| [report.py](report.py) · [reference.py](reference.py) | Сводные оценки и сопоставление с таблицами статьи |
-| [inference.py](inference.py) · [joint.py](joint.py) | Добавленные командой тесты разности MSE, бутстрэп и общая поправка Холма |
-| [storage.py](storage.py) | Хеши входов и кода, контрольные точки и возобновление |
-| [preflight.py](preflight.py) · [pricing_checks.py](pricing_checks.py) | Контроль производных, ценообразования и независимости обучающей выборки |
+| [data.py](data.py) | Check the calendar, sample, model inputs and maturity groups |
+| [baselines.py](baselines.py) · [heston.py](heston.py) | Implement BS, AHBS, Carr–Wu and Heston |
+| [network.py](network.py) | Initialize and standardize inputs, run forward and backward passes, and optimize with SCG |
+| [metrics.py](metrics.py) | Measure IV and price errors, bid–ask coverage, convexity and monotonicity |
+| [report.py](report.py) · [reference.py](reference.py) | Summarize the estimates and compare them with the paper |
+| [inference.py](inference.py) · [joint.py](joint.py) | Run our paired MSE tests, bootstrap and joint Holm adjustments |
+| [storage.py](storage.py) | Hash inputs and code, save checkpoints and resume estimation |
+| [preflight.py](preflight.py) · [pricing_checks.py](pricing_checks.py) | Check gradients, pricing and isolation of the training sample |
 
-Для вариантов параметров откройте справку `python -m replication surface --help` или `python -m replication panel --help`. Основные команды `python reproduce.py surface` и `python reproduce.py panel` выставляют параметры полного эксперимента. Прямой вызов модуля без списка моделей и глубин запускает сокращённый набор.
+For available settings, run `python -m replication surface --help` or `python -m replication panel --help`. The commands `python reproduce.py surface` and `python reproduce.py panel` use the full experimental specifications. Calling the module directly without model and depth lists runs a smaller set.
 
-В папках расчётов `settings.json` хранит параметры, `daily_sse.csv` — дневные суммы ошибок, `metrics.csv` — метрики по группам, `sensitivity.csv` — проверку влияния отдельных сессий и бутстрэп. В `hypotheses.csv` основной строке соответствует `primary=True`. Итоговую поправку по обеим панельным моделям берите из [совместной таблицы](../results/inference/hypotheses_joint.csv).
+Each run stores its configuration in `settings.json`, daily error totals in `daily_sse.csv`, group metrics in `metrics.csv` and daily influence diagnostics and bootstrap results in `sensitivity.csv` where applicable. In `hypotheses.csv`, `primary=True` identifies the primary results. Use the [joint table](../results/inference/hypotheses_joint.csv) for the final Holm adjustment across both panel models.
 
-[К результатам](../results/README.md) · [Методика и отклонения от статьи](../docs/METHODS.md)
+[Results](../results/README.md) · [Methods and differences from the paper](../docs/METHODS.md)

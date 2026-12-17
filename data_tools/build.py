@@ -71,7 +71,7 @@ def check_inputs(make_panels, make_controls):
     for path, columns in required.items():
         name = path.relative_to(ROOT)
         if not path.is_file() or path.stat().st_size == 0:
-            errors.append(f"{name} — отсутствует или пуст")
+            errors.append(f"{name} — file missing or empty")
             continue
         if columns:
             opener = gzip.open if path.suffix == ".gz" else open
@@ -80,17 +80,17 @@ def check_inputs(make_panels, make_controls):
                 fields = next(csv.reader([header]))
             missing = sorted(set(columns) - set(fields))
             if missing:
-                errors.append(f"{name} — нет колонок {', '.join(missing)}")
+                errors.append(f"{name} — missing columns {', '.join(missing)}")
             if path == QUOTES and not header.startswith("secid,date,"):
-                errors.append(f"{name} — нужны secid,date в начале файла без кавычек")
+                errors.append(f"{name} — the header must start with unquoted secid,date")
         elif path.suffix == ".zip":
             with zipfile.ZipFile(path) as archive:
                 if "1_min_SPY_2008-2021.csv" not in archive.namelist():
-                    errors.append(f"{name} — в корне архива нужен 1_min_SPY_2008-2021.csv")
+                    errors.append(f"{name} — expected 1_min_SPY_2008-2021.csv at the root of the archive")
     if make_controls and not OXFORD.exists() and not shutil.which("Rscript"):
-        errors.append("Для rv5.rda нужен Rscript из базовой установки R")
+        errors.append("Reading rv5.rda requires Rscript from a base R installation.")
     if errors:
-        raise ValueError("Проверьте входные данные по data/README.md\n  " + "\n  ".join(errors))
+        raise ValueError("Check the input files against data/README.md\n  " + "\n  ".join(errors))
 
 
 def build_options(missing):
@@ -146,7 +146,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="Only check files and columns")
     args = parser.parse_args()
     if args.stage == "controls" and not OPTIONS.is_file():
-        parser.error("Сначала выполните python -m data_tools.build --stage options")
+        parser.error("Run python -m data_tools.build --stage options first.")
     missing = [p for p in (OPTIONS, TRAIN) if not p.is_file() and args.stage != "controls"]
     controls = args.stage != "options" and not CONTROLS.is_file()
     try:
@@ -154,9 +154,9 @@ def main():
     except (ValueError, OSError, zipfile.BadZipFile, csv.Error) as error:
         parser.error(str(error))
     for path in missing + ([CONTROLS] if controls else []):
-        print("К сборке —", path.name)
+        print("Pending build —", path.name)
     if args.check:
-        print("Входные файлы для недостающих панелей проверены. Сборка не запускалась.")
+        print("Checked the inputs for missing panels. No panels were built.")
         return
     PANEL.mkdir(exist_ok=True)
     if missing:
@@ -166,7 +166,7 @@ def main():
     if args.stage != "controls":
         check_training_parity()
     audit.audit()
-    print("Готово. Панели в panel_spx/, сверка в runs/data_audit/.")
+    print("Done. See panel_spx/ for the panels and runs/data_audit/ for the audit.")
 
 
 if __name__ == "__main__":

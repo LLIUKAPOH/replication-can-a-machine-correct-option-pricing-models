@@ -1,10 +1,10 @@
-# Собственный вклад команды
+# Team 2’s contributions
 
-| Исследовательский вопрос | Эксперимент | Статус |
+| Research question | Experiment | Scope |
 |---|---|---|
-| Можно ли подбирать вес интерполяции по качеству соседних котировок? | [H5. Адаптивная смесь](h5/README.md) | Главная модификация, три парных теста и дополнительный анализ групп |
-| Влияет ли скрытая котировка на обучающие IV через дивидендную доходность? | [Паритет пут–колл](parity/README.md) | 878 дат, две конструкции паритета для AHBS + NN3 |
-| Насколько хороша вчерашняя волатильность того же опциона? | [Прогноз по совпадающим контрактам](persistence/README.md) | Вспомогательная проверка, три варианта настроек |
-| Что меняется, если учить сеть без VIX? | [Пилот VIX](vix_pilot/README.md) | Разведочный эксперимент на 33 датах оценки |
+| Can we choose the interpolation weight based on the quality of neighboring quotes? | [H5. Adaptive mixture](h5/README.md) | Our main model extension, three paired tests and exploratory subgroup analysis |
+| Can a hidden quote affect training IVs through the dividend yield? | [Put–call parity](parity/README.md) | Two parity estimates for AHBS + NN3 over 878 trading dates |
+| How well does yesterday’s IV predict the IV of the same option? | [Matched-contract forecasts](persistence/README.md) | Supplementary check under three configurations |
+| What changes when we train a network without VIX? | [VIX pilot](vix_pilot/README.md) | Exploratory experiment with 33 evaluation dates |
 
-Мы также формализовали шесть сравнений по H1–H4 и добавили [парные статистические тесты](../replication/inference.py). В [общей сводке](../results/summary/primary_verified.csv) шесть проверок репликации и три сравнения H5 привязаны к соответствующим семействам. [Независимая сверка](../verification/README.md) работает по сохранённым суммам ошибок без доступа к WRDS.
+We also specified six comparisons for H1–H4 and added [paired statistical tests](../replication/inference.py). The [summary table](../results/summary/primary_verified.csv) assigns the six replication comparisons and three H5 comparisons to their respective test families. The [independent verification](../verification/README.md) uses saved error totals and requires no WRDS access.

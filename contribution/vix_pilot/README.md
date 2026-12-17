@@ -1,15 +1,15 @@
-# Исключение VIX · Пилот для BS
+# Excluding VIX · BS pilot
 
-Каждую спецификацию обучаем заново с собственным набором входов. Команда `python reproduce.py vix` выбирает 33 даты обучения и 33 даты оценки, равномерно распределённые по соответствующим календарям. Всего 58 079 тестовых котировок. Все сети получают S/K и срок.
+We retrain each network with its own set of inputs. The command `python reproduce.py vix` selects 33 training dates and 33 evaluation dates, evenly spaced over their respective calendars. The test sample contains 58,079 quotes. All networks receive S/K and time to expiration.
 
-| Входы сверх координат опциона | Модель | IVRMSE, п.п. |
+| Predictors beyond the option coordinates | Model | IVRMSE, pp |
 |---|---|---:|
-| Без дополнительных входов | `bs_nn3` | 4,422 |
-| Восемь дневных признаков | `bs_nn3f` | 4,127 |
-| Семь признаков без VIX | `bs_no_vix` | 3,569 |
-| VIX | `bs_vix` | 1,995 |
-| VIX, EPU и изменения двух спредов | `bs_reduced` | 1,927 |
+| None | `bs_nn3` | 4.422 |
+| Eight daily predictors | `bs_nn3f` | 4.127 |
+| Seven predictors excluding VIX | `bs_no_vix` | 3.569 |
+| VIX | `bs_vix` | 1.995 |
+| VIX, EPU and changes in both spreads | `bs_reduced` | 1.927 |
 
-Вывод ограничен сокращённой выборкой. В [полном H4](../../replication/panel/README.md) сравниваются только два первых набора. Выделить вклад VIX по полному H4 нельзя.
+These findings apply only to the smaller pilot sample. The [full H4 experiment](../../replication/panel/README.md) compares only the first two sets of inputs. It cannot isolate the contribution of VIX.
 
-[Выбор входов и переобучение](../../replication/panel/fit.py) · [Настройки](../../results/contribution/vix_pilot/settings.json) · [Все метрики](../../results/contribution/vix_pilot/metrics.csv)
+[Input selection and refitting](../../replication/panel/fit.py) · [Settings](../../results/contribution/vix_pilot/settings.json) · [All metrics](../../results/contribution/vix_pilot/metrics.csv)

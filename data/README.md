@@ -1,76 +1,78 @@
-# Сборка данных SPX
+# Building the SPX data panels
 
-Для проверки готовых результатов достаточно агрегатов в [results](../results/). Для повторного обучения нужны собственные файлы OptionMetrics из WRDS. Локальные данные и панели не входят в репозиторий. Скрипты не обращаются к сети.
+The aggregates in [results](../results/) are sufficient to verify the reported statistics. Refitting the models requires your own OptionMetrics exports from WRDS. Raw inputs and local panels are excluded from the repository. The scripts work offline.
 
-| Этап | Входы | Файлы в `panel_spx/` | Где используются |
+| Stage | Inputs | Outputs in `panel_spx/` | Used for |
 |---|---|---|---|
-| `options` | Три файла в `data/raw/` | `options.parquet` | Таблицы 1–3, H1–H3 и котировки для H4 |
-| `options` | Те же три файла | `options_train_parity.parquet` | Проверка паритета и H5 |
-| `controls` | Стандартная панель, исходная цепочка, DTB3 и `data/sources/` | `daily.parquet`, `rv5_oxford.parquet`, `daily_extended.parquet` | Таблица 4 и H4 |
+| `options` | Three files in `data/raw/` | `options.parquet` | Tables 1–3, H1–H3 and option quotes for H4 |
+| `options` | The same three files | `options_train_parity.parquet` | Parity check and H5 |
+| `controls` | Standard panel, original option chain, DTB3 and `data/sources/` | `daily.parquet`, `rv5_oxford.parquet`, `daily_extended.parquet` | Table 4 and H4 |
 
-## 1. Котировки, индекс и ставка
+## 1. Option quotes, index levels and interest rates
 
-Возьмите европейские опционы SPX, **SECID 108105**, с 04.01.2016 по 28.06.2019 включительно. Разрешён более длинный архив. Скачайте всю цепочку с коллами и путами, включая опционы с нулевым объёмом, опционы в деньгах и сроки от двух дней. По этим строкам строятся паритет и дополнительные дневные признаки.
+Select European SPX options, **SECID 108105**, from January 4, 2016 through June 28, 2019. A longer archive is also acceptable. Download the complete call and put chain, including zero-volume quotes, in-the-money options and maturities as short as two days. These observations are needed for put–call parity and the additional daily predictors.
 
-Выгрузки WRDS — CSV с запятой в gzip, UTF-8, заголовок в нижнем регистре, даты `YYYY-MM-DD`. Поля `secid,date` в начале файла котировок идут без кавычек. Каждая запись занимает одну строку. Страйк оставьте в тысячных долях пункта. Значения `am_settlement` равны 0 или 1.
+Export gzipped, comma-separated UTF-8 CSV files from WRDS. Use lowercase headers and `YYYY-MM-DD` dates. The first two fields in the quotes file must be unquoted `secid,date`. Keep each record on one line. Retain the original strike units of one-thousandth of an index point. The `am_settlement` indicator takes values 0 and 1.
 
-| Файл | Источник | Обязательные столбцы |
+| File | Source | Required columns |
 |---|---|---|
 | `data/raw/quotes.gz` | [WRDS](https://wrds-www.wharton.upenn.edu/) → OptionMetrics → IvyDB US → Options → Option Prices | `secid,date,optionid,exdate,cp_flag,am_settlement,strike_price,best_bid,best_offer,volume,exercise_style,impl_volatility` |
 | `data/raw/index.gz` | OptionMetrics → IvyDB US → Securities → Security Prices | `secid,date,close` |
-| `data/raw/DTB3.csv` | [FRED DTB3](https://fred.stlouisfed.org/series/DTB3), процентные пункты | `observation_date,DTB3` |
+| `data/raw/DTB3.csv` | [FRED DTB3](https://fred.stlouisfed.org/series/DTB3), in percentage points | `observation_date,DTB3` |
 
-Ставку и ряды спредов выгружайте с 31.12.2015 или раньше. FRED использует даты ISO. В каждом файле два поля с именами `observation_date` и идентификатором ряда. В пропусках допустимы пустое поле или точка. На неторговые для облигаций даты берём предыдущее доступное значение без заглядывания вперёд.
+Download the rate and spread components starting on December 31, 2015 or earlier. FRED files use ISO dates and two columns named `observation_date` and the series identifier. Missing values can be blank or a period. On bond market holidays, the code carries forward the most recent available observation.
 
-Команды выполняются в корне после [установки зависимостей](../README.md). Флаг `--check` проверяет наличие файлов и заголовки для ещё не собранных панелей. Полная проверка значений и календаря выполняется при сборке.
+Run the commands below from the project root after [installing the dependencies](../README.md). The `--check` flag checks file availability and headers for panels that still need to be built. The build itself validates values and trading dates.
 
 ```bash
 python -m data_tools.build --stage options --check
 python -m data_tools.build --stage options
 ```
 
-[Подготовка опционов](../data_tools/prepare_options.py) сохраняет строки с `mid >= 0.125`. Для расчётов отбираются `mid > 0.125`, положительный объём, OTM по споту, страйк на сетке 5 пунктов, 20–240 дней до экспирации, S/K от 0,8 до 1,6. Срок для AM уменьшается на день. Проверяются границы европейских цен. Ставка DTB3 делится на 100. Индекс — закрытие WRDS. В статье использован Bloomberg.
+The [option preparation script](../data_tools/prepare_options.py) retains rows with `mid >= 0.125`. The main analysis requires `mid > 0.125`, positive volume, out-of-the-money options based on spot, a five-point strike grid, 20–240 days to expiration and S/K between 0.8 and 1.6. The code subtracts one day for AM settlement and checks European option price bounds. It divides DTB3 by 100. We use closing index levels from WRDS. The paper uses Bloomberg.
 
-Для каждой даты, экспирации и схемы расчёта выбирается ближайшая к индексу пара опционов с одинаковым страйком. По паритету пут–колл вычисляется дивидендная доходность q. Рыночная IV восстанавливается из середины спреда по формуле Блэка–Шоулза. В Parquet ставки и IV хранятся в долях единицы, в отчётах IV дана в процентных пунктах.
+For each date, expiration and settlement convention, the code selects the call–put pair with a shared strike closest to the index level. It estimates the dividend yield q from put–call parity and inverts the Black–Scholes price at the bid–ask midpoint to recover market IV. Parquet files store interest rates and IV as decimals. Reports express IV in percentage points.
 
-**Почему две версии.** В обычной панели при интерполяции внутри дня скрытая цена участвовала в расчёте q для 283 768 из 743 524 обучающих IV. Для H5 обе стороны паритета берутся только на видимых страйках, кратных десяти. Затем пересчитываются границы и целевые IV. [Исходный аудит](../results/data/options_review.parity.json) и [аудит для H5](../results/data/options_train_parity.parity.json) позволяют сопоставить поле `post_bounds.strict.train_quotes_using_test_mid`. Во втором случае оно равно нулю.
+### Why build two panels?
 
-## 2. Дневные признаки для H4
+In the standard same-day interpolation exercise, a hidden quote entered the calculation of q for 283,768 of 743,524 training IVs. H5 restricts both legs of the parity calculation to visible strikes divisible by ten, then recomputes price bounds and target IVs. Compare `post_bounds.strict.train_quotes_using_test_mid` in the [standard audit](../results/data/options_review.parity.json) and the [H5 audit](../results/data/options_train_parity.parity.json). The H5 count is zero.
 
-Подготовьте следующие файлы в `data/sources/`. Используйте период по 28.06.2019 включительно. Для VIX, EPU, ADS и LTV нужны все 878 дат SPX без пропусков.
+## 2. Daily predictors for H4
 
-| Файлы | Источники и формат |
+Place the following files in `data/sources/`. Include observations through June 28, 2019. VIX, EPU, ADS and LTV must cover all 878 SPX sessions with no missing values.
+
+| Files | Sources and format |
 |---|---|
-| `VIXCLS.csv`, `USEPUINDXD.csv` | [VIX](https://fred.stlouisfed.org/series/VIXCLS) и [дневной EPU](https://fred.stlouisfed.org/series/USEPUINDXD), формат FRED как у DTB3 |
-| `DGS10.csv`, `DGS3MO.csv`, `DBAA.csv` | [DGS10](https://fred.stlouisfed.org/series/DGS10), [DGS3MO](https://fred.stlouisfed.org/series/DGS3MO), [DBAA](https://fred.stlouisfed.org/series/DBAA). Берутся изменения спредов DGS10 − DGS3MO и DBAA − DGS10 в п.п. |
-| `ADS.csv` | [Philadelphia Fed](https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/ads). Из дневного пересмотренного ряда экспортируйте две колонки `date,ads_revised`. Дата ISO, десятичный разделитель — точка. |
-| `LTV.csv`, `SPOTVOL.csv` | [Cboe LTV](https://cdn.cboe.com/api/global/us_indices/daily_prices/LTV_History.csv) и [Cboe SPOTVOL](https://cdn.cboe.com/api/global/us_indices/daily_prices/SPOTVOL_History.csv). Сохраните `DATE,CLOSE`, даты `MM/DD/YYYY`. |
-| `rv5.rda` | В исходном архиве пакета [rumidas](https://cran.r-project.org/package=rumidas) найдите `data/rv5.rda` с рядом Oxford-Man для SPX. Для первого извлечения нужен `Rscript` из базовой установки R. При наличии локального `panel_spx/rv5_oxford.parquet` этот шаг пропускается. |
-| `spy.zip` | [Минутные данные SPY](https://www.kaggle.com/datasets/gratefuldata/intraday-stock-data-1-min-sp-500-200821). В корне ZIP нужен файл `1_min_SPY_2008-2021.csv` с заголовком. Столбцы 2, 3 и 6 — время `YYYYMMDD HH:MM:SS`, открытие и закрытие. В этой выгрузке сессия начинается в 07:30. |
+| `VIXCLS.csv`, `USEPUINDXD.csv` | [VIX](https://fred.stlouisfed.org/series/VIXCLS) and [daily EPU](https://fred.stlouisfed.org/series/USEPUINDXD), using the same FRED format as DTB3 |
+| `DGS10.csv`, `DGS3MO.csv`, `DBAA.csv` | [DGS10](https://fred.stlouisfed.org/series/DGS10), [DGS3MO](https://fred.stlouisfed.org/series/DGS3MO), [DBAA](https://fred.stlouisfed.org/series/DBAA). We use changes in DGS10 − DGS3MO and DBAA − DGS10 in percentage points. |
+| `ADS.csv` | [Philadelphia Fed](https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/ads). Export the revised daily series as `date,ads_revised` using ISO dates and a decimal point. |
+| `LTV.csv`, `SPOTVOL.csv` | [Cboe LTV](https://cdn.cboe.com/api/global/us_indices/daily_prices/LTV_History.csv) and [Cboe SPOTVOL](https://cdn.cboe.com/api/global/us_indices/daily_prices/SPOTVOL_History.csv). Keep `DATE,CLOSE` with dates in `MM/DD/YYYY` format. |
+| `rv5.rda` | Extract `data/rv5.rda` with the Oxford-Man SPX series from the [rumidas](https://cran.r-project.org/package=rumidas) source package. The first extraction requires `Rscript` from base R. The script skips this step if `panel_spx/rv5_oxford.parquet` already exists. |
+| `spy.zip` | [One-minute SPY data](https://www.kaggle.com/datasets/gratefuldata/intraday-stock-data-1-min-sp-500-200821). Place `1_min_SPY_2008-2021.csv` with a header at the archive root. Columns 2, 3 and 6 contain the timestamp (`YYYYMMDD HH:MM:SS`), open and close. The session starts at 07:30 in this export. |
 
-После сборки опционных панелей выполните
+After building the option panels, run the following commands.
 
 ```bash
 python -m data_tools.build --stage controls --check
 python -m data_tools.build --stage controls
 ```
 
-Если все исходники уже собраны, команда `python -m data_tools.build --stage all` выполнит оба этапа по порядку. Программа повторно использует готовые Parquet. После смены источника собирайте данные в свежей копии проекта, чтобы не смешивать версии.
+If all inputs are available, `python -m data_tools.build --stage all` runs both stages in order. It reuses existing Parquet files. When changing sources, use a fresh project copy to avoid mixing data versions.
 
-[Дневная сборка](../data_tools/build_daily.py) использует наблюдаемые на дату величины и пересмотренный ADS. Это ограничивает выводы H4 условной оценкой поверхности. Для двух отсутствующих значений RV5 взята пятиминутная дисперсия SPY. Вместо SPOTVOL на 05.02.2018 используется краткосрочная ATM IV. Замена LTP основана на локальном наклоне цен путов около 90% спота. Эти ряды могут отличаться от данных авторов. Изменение исторических выгрузок, особенно пересмотренных рядов, может повлиять на результаты.
+The [daily panel](../data_tools/build_daily.py) uses same-day observations and revised ADS data. H4 therefore measures conditional surface estimation. Five-minute SPY variance replaces two missing RV5 observations. Short-term ATM IV replaces SPOTVOL on February 5, 2018. The LTP proxy uses the local slope of put prices near 90% of spot. These inputs may differ from those used by the authors. Revisions to historical series can affect the results.
 
-## 3. Контроль результата
+## 3. Validate the output
 
-[Аудит](../data_tools/audit.py) запускается автоматически. Отдельный запуск — `python -m data_tools.audit`. Итоги попадают в `runs/data_audit/`. Сравните их с [таблицей 1](../results/data/table1_counts.csv) и [пересечением страйков](../results/data/parity_overlap.csv).
+The [audit](../data_tools/audit.py) runs automatically. Run `python -m data_tools.audit` to repeat it. Compare the files in `runs/data_audit/` with [Table 1](../results/data/table1_counts.csv) and the [strike overlap report](../results/data/parity_overlap.csv).
 
-| Контроль | Эталон |
+| Check | Reference count |
 |---|---:|
-| Дат SPX | 878 |
-| Опционов с `mid >= 0.125` | 1 271 354 |
-| Исключено ровно на пороге | 4 160 |
-| Опционов с `mid > 0.125` | 1 267 194 |
-| Обучение H4 за 2016–2017 годы | 604 749 |
-| Проверка H4 со 02.01.2018 | 662 445 |
-| Скрытых котировок для интерполяции за 878 дней | 523 670 |
+| SPX trading dates | 878 |
+| Options with `mid >= 0.125` | 1,271,354 |
+| Quotes excluded exactly at the cutoff | 4,160 |
+| Options with `mid > 0.125` | 1,267,194 |
+| H4 training observations in 2016–2017 | 604,749 |
+| H4 test observations from January 2, 2018 | 662,445 |
+| Hidden quotes for interpolation over 878 days | 523,670 |
 
-В статье 1 267 191 наблюдение. При строгом пороге в нашей выборке остаются три дополнительные строки в группе краткосрочных OTMP. Строгую границу выбрали по близости к опубликованным численностям. При других размерах данных код останавливается до сопоставления с эталоном. Чтобы проверить ключи вручную, запустите [panel.sql](../data_tools/panel.sql) из корня проекта в DuckDB после обоих этапов.
+The paper reports 1,267,191 observations. Our strict sample has three additional observations in the short-term OTMP group. We chose the strict cutoff because its counts were closer to those in the paper. If sample sizes differ, the code stops before comparing estimates with the reference. To check the keys manually after both stages, run [panel.sql](../data_tools/panel.sql) in DuckDB from the project root.
