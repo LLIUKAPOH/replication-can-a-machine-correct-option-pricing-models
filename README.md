@@ -74,3 +74,7 @@ The panel in Table 4 uses same-day inputs and revised macroeconomic data. Those 
 ---
 
 **Team 2 · Research Seminar 3** · [Replication code](replication/README.md) · [Team contributions](contribution/README.md)
+
+## License
+
+The project’s original code is available under the [MIT License](LICENSE). The MIT grant excludes research reports and market data. OptionMetrics data remain subject to the provider’s terms.
