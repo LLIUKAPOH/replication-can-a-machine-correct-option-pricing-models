@@ -1,15 +1,15 @@
-<h1>
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/volatility-surface.svg#still">
   <img src="docs/assets/volatility-surface.svg" alt="Can a Machine Correct Option Pricing Models?">
 </picture>
-</h1>
+
+# SPX option pricing
 
 [Results](results/README.md) · [Methods](docs/METHODS.md) · [Data](data/README.md) · [Reproduce](docs/REPRODUCE.md)
 
-A neural correction reduced the next-session error of a quadratic volatility surface by **39.46%**. A network trained to estimate implied volatility (IV) directly achieved nearly the same accuracy without the pricing model.
+A neural correction cut the next-session error of a quadratic volatility surface by **39.46%**. A network trained directly on implied volatility (IV) achieved nearly the same accuracy without the pricing model.
 
-We replicate Tables 1–4 of [Almeida, Fan, Freire & Tang (2023)](https://doi.org/10.1080/07350015.2022.2099871) using **1,267,194 SPX option quotes** from 878 sessions between January 2016 and June 2019. We also test whether yesterday’s IV predicts today’s and whether neighboring strikes can fill a missing quote.
+We replicate Tables 1–4 of [Almeida, Fan, Freire & Tang (2023)](https://doi.org/10.1080/07350015.2022.2099871) using **1,267,194 SPX option quotes** from 878 sessions between January 2016 and June 2019. Our extension tests whether a learned blend of models can beat linear interpolation between neighboring strikes.
 
 ## Verify the results
 
@@ -19,7 +19,7 @@ Run this from the repository root with Python 3.12. The check works offline with
 python3 reproduce.py
 ```
 
-The first check reports `Verified 280 cells and 9 primary comparisons`. The [verification code](verification/README.md) recomputes statistics from daily error totals and writes to `runs/verified/`. [Refitting the models](docs/REPRODUCE.md#rebuild-the-data-and-refit-the-models) requires licensed OptionMetrics data from WRDS.
+Look for `Verified 280 cells and 9 primary comparisons`. The [verification code](verification/README.md) recomputes statistics from daily error totals and writes to `runs/verified/`. [Refitting the models](docs/REPRODUCE.md#rebuild-the-data-and-refit-the-models) requires licensed OptionMetrics data from WRDS.
 
 ## What does the network learn?
 
@@ -42,7 +42,7 @@ A positive gain means **AHBS + NN3** reduced the root mean squared error of IV r
 
 **Surface transfer.** The first two tests use 1,265,938 quotes. We freeze each fitted surface and evaluate it at the next session’s observed S/K and maturity. The correction beat AHBS alone. We found no significant advantage over the direct network.
 
-**Contract forecast.** For 875,333 pairs of observations on the same contract, we instead use the initial spot price and the known remaining maturity. The small gain over yesterday’s IV was statistically insignificant.
+**Contract forecast.** In a separate test, we match contracts across consecutive sessions. For each of the 875,333 pairs, we use the initial spot price and the known remaining maturity. The small gain over yesterday’s IV was statistically insignificant.
 
 ## Can neighboring strikes fill a missing quote?
 

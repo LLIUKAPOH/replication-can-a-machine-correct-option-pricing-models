@@ -5,6 +5,9 @@
 /runs/
 **/private/
 
+# The original slide deck embeds individual quotes.
+Team2_SPX_defense*.html
+
 # Local exports, intermediate panels and contract-level predictions
 /*.csv
 quotes.csv
