@@ -1,87 +1,76 @@
-# Can a Machine Correct Option Pricing Models?
+<h1>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/volatility-surface.svg#still">
+  <img src="docs/assets/volatility-surface.svg" alt="Can a Machine Correct Option Pricing Models?">
+</picture>
+</h1>
 
-**Team 2 · Research Seminar 3 · SPX, January 2016 – June 2019**
+[Results](results/README.md) · [Methods](docs/METHODS.md) · [Data](data/README.md) · [Reproduce](docs/REPRODUCE.md)
 
-We reproduce the calculations behind Tables 1–4 in [Almeida, Fan, Freire and Tang (JBES, 2023)](https://doi.org/10.1080/07350015.2022.2099871). We also test when a neural network and interpolation between neighboring strikes work better together for estimating implied volatility (IV).
+A neural correction reduced the next-session error of a quadratic volatility surface by **39.46%**. A network trained to estimate implied volatility (IV) directly achieved nearly the same accuracy without the pricing model.
 
-[Main findings](results/README.md) · [Comparison with the paper](results/summary/paper_cells.csv) · [Our H5 model](contribution/h5/README.md) · [Data sources](data/README.md) · [Methods and limitations](docs/METHODS.md)
+We replicate Tables 1–4 of [Almeida, Fan, Freire & Tang (2023)](https://doi.org/10.1080/07350015.2022.2099871) using **1,267,194 SPX option quotes** from 878 sessions between January 2016 and June 2019. We also test whether yesterday’s IV predicts today’s and whether neighboring strikes can fill a missing quote.
 
-## 1. Verify the results without WRDS
+## Verify the results
 
-Open a terminal in the project root, the directory containing `reproduce.py`. In the ZIP distribution this directory is called `Team2_SPX`. This step uses only the Python 3.12 standard library. It requires no package installation or data downloads.
+Run this from the repository root with Python 3.12. The check works offline with the standard library.
 
 ```bash
 python3 reproduce.py
 ```
 
-On Windows, you can use `py -3.12` in place of `python3`. The command checks that the models in each comparison use the same observations, recomputes statistics from daily error totals and writes a report to `runs/verified/`. It leaves the original files in `results/` unchanged. Expect nine primary comparisons and a check of 280 cells from Tables 2–4. [Scope of verification](verification/README.md).
+The first check reports `Verified 280 cells and 9 primary comparisons`. The [verification code](verification/README.md) recomputes statistics from daily error totals and writes to `runs/verified/`. [Refitting the models](docs/REPRODUCE.md#rebuild-the-data-and-refit-the-models) requires licensed OptionMetrics data from WRDS.
 
-| Research question | Code and methods | Results |
-|---|---|---|
-| How do we select options and recover IV? | [Panel construction](data_tools/prepare_options.py) | [Table 1](results/data/table1_counts.csv) |
-| How well does a surface transfer across 1, 5 and 21 trading sessions? | [Section 5 replication](replication/surface/README.md) | [Tables 2 and 3](results/summary/paper_cells.csv) |
-| What do eight daily predictors add? | [Section 6 replication](replication/panel/README.md) | [BS](results/replication/panel_bs/metrics.csv) · [Heston](results/replication/panel_heston/metrics.csv) |
-| How do we test H1–H4? | [Paired tests](replication/inference.py) · [Holm adjustment](replication/joint.py) | [Six comparisons](results/inference/hypotheses_joint.csv) |
-| When does an adaptive mixture help? | [Our H5 experiment](contribution/h5/README.md) | [Three comparisons](results/contribution/h5/primary.csv) · [Subgroups](results/contribution/h5/segments_exploratory.csv) |
-| How much does using hidden quotes to estimate dividend yields matter? | [Put–call parity check](contribution/parity/README.md) | [Both estimates](results/summary/parity_summary.json) |
-| Can we beat yesterday’s IV for the same contract? | [Matched contracts](contribution/persistence/README.md) | [Three scenarios](results/contribution/persistence/robustness.csv) |
-| What changes when we exclude VIX? | [Pilot with 33 test dates](contribution/vix_pilot/README.md) | [Model comparison](results/contribution/vix_pilot/metrics.csv) |
+## What does the network learn?
 
-## 2. Install dependencies and run the tests
+Each day, the ad hoc Black–Scholes model (AHBS) fits IV as a quadratic function of the index-to-strike ratio (S/K) and time to expiry. A [neural network with three hidden layers (NN3)](replication/network.py) learns the difference between observed and fitted IV. We [add its prediction](replication/surface/fit.py) to the AHBS estimate.
 
-The model code requires additional packages. The main runs used Python 3.12.14, NumPy 2.5.5, SciPy 1.18.1 and DuckDB 2.0.1 on CPUs. On macOS or Linux, run these commands from the project root.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/neural-correction.svg#still">
+  <img src="docs/assets/neural-correction.svg" alt="S/K and maturity feed AHBS and a network with 32, 16 and 8 hidden units. The corrected IV is the sum of AHBS and the predicted residual.">
+</picture>
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m unittest discover -v
-```
+### Does the benchmark matter?
 
-In Windows PowerShell, replace the first two lines with `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activate.ps1`. The suite skips three H5 integration tests if the licensed panel is unavailable. The other tests use synthetic data and saved aggregates.
+A positive gain means **AHBS + NN3** reduced the root mean squared error of IV relative to the benchmark. We [adjust p-values](docs/METHODS.md#statistical-protocol) within each family of tests.
 
-## 3. Rebuild the data and refit the models
+| Benchmark | Gain | Holm p |
+|:---|---:|---:|
+| [AHBS alone](results/summary/primary_verified.csv) | **39.46%** | < 0.001 |
+| [Direct NN3](results/summary/primary_verified.csv) | −0.13% | 0.1535 |
+| [Yesterday’s IV](contribution/persistence/README.md) | 1.60% | 0.1199 |
 
-The [data guide](data/README.md) lists the sources, date ranges, filenames and required fields. The distribution excludes WRDS quotes, raw external series and individual contract forecasts. The first build of the daily predictors requires a base R installation with `Rscript` to extract the data in `rv5.rda`.
+**Surface transfer.** The first two tests use 1,265,938 quotes. We freeze each fitted surface and evaluate it at the next session’s observed S/K and maturity. The correction beat AHBS alone. We found no significant advantage over the direct network.
 
-For **H5 and Tables 1–3**, place three files in `data/raw/` — `quotes.gz`, `index.gz` and `DTB3.csv`. You can then build the option panels, run a short test and reproduce H5 independently.
+**Contract forecast.** For 875,333 pairs of observations on the same contract, we instead use the initial spot price and the known remaining maturity. The small gain over yesterday’s IV was statistically insignificant.
 
-```bash
-python -m data_tools.build --stage options
-python reproduce.py pilot
-python reproduce.py h5 --workers 2
-```
+## Can neighboring strikes fill a missing quote?
 
-For **all experiments**, also supply the files in `data/sources/`. The first command checks input availability. The second builds any missing panels. The third runs the full estimation and verification.
+In [our extension (H5)](contribution/h5/README.md), we hide selected strikes and estimate their IV on the same day. A second network learns how to blend the corrected surface with linear interpolation between the nearest visible strikes. We compare four methods on the **257,432 hidden quotes** with neighbors on both sides.
 
-```bash
-python -m data_tools.build --stage all --check
-python -m data_tools.build --stage all
-python reproduce.py all --workers 2
-```
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/interpolation.svg#still">
+  <img src="docs/assets/interpolation.svg" alt="IV error in percentage points. AHBS + NN3 scored 0.16799, linear interpolation 0.06439, a fixed mixture 0.06537 and the adaptive mixture 0.06339. Lower is better.">
+</picture>
 
-A full run on one machine can take many hours. The `pilot` command uses three dates and ten optimization steps. Its estimates are excluded from the research results.
+The adaptive mixture reduced error by **62.26%** against AHBS + NN3. Its gains over linear interpolation (1.55%) and a fixed mixture (3.03%) were statistically insignificant. H5 required a significant gain in [all three comparisons](results/contribution/h5/primary.csv), so the evidence falls short.
 
-### Run individual stages
+The mixture gave the corrected surface just [3.54% of the weight](results/contribution/h5/weights.csv) on average. When neighboring strikes were more than 20 index points apart, the mixture reduced error by 9.48% relative to interpolation. This [subgroup finding](contribution/h5/RESULTS.md) is exploratory.
 
-| Command | Task | Output |
-|---|---|---|
-| `python reproduce.py surface` | Four daily models with one to five hidden layers | `runs/replication/depth/` and `runs/replication/structural_depth/` |
-| `python reproduce.py panel` | BS and Heston with NN3 and NN3F | `runs/replication/panel_bs/` and `runs/replication/panel_heston/` |
-| `python reproduce.py joint` | Combine the main tests after `surface` and `panel` | `runs/inference/` |
-| `python reproduce.py h5` | Fit daily models, learn mixture weights, evaluate and analyze subgroups | `runs/contribution/h5/` |
-| `python reproduce.py parity` | Compare two parity estimates after `surface` and `h5` | `runs/contribution/parity/` |
-| `python reproduce.py persistence` | Forecast IV for matched contracts | `runs/contribution/persistence/` |
-| `python reproduce.py vix` | Refit the pilot models with different predictor sets | `runs/contribution/vix_pilot/` |
+## How close is the replication?
 
-Set `--workers` to a value from 1 to 4 to run daily fits in parallel. Each panel model estimates common parameters across dates, so this setting has no effect on panel training. The full run saves its verification report to `runs/verified_refit/`. To repeat the check, run `python -m verification --source runs --output runs/verified_refit`.
+**229 of 280 estimates** fall within 0.10 percentage points of the [published values](results/summary/paper_cells.csv). The largest gap is the Black–Scholes skew error in Table 4B. We obtain 7.77 percentage points and the paper reports 13.35.
 
-If `surface`, `panel` or `h5` stops early, repeat the same command. The code reuses compatible checkpoints and restarts any unfinished network from the beginning. When changing the data or specification, save previous panels and runs separately and use a fresh copy of the project. Keep `data/raw/`, `data/sources/`, `panel_spx/` and `runs/` private.
+| Experiment | Results |
+|:---|:---|
+| [Sample selection](data_tools/prepare_options.py) | [Table 1 counts](results/data/table1_counts.csv) |
+| [Daily surfaces](replication/surface/README.md) | [Tables 2–3](results/summary/paper_gaps.csv) |
+| [Panel models](replication/panel/README.md) | [Joint tests](results/inference/hypotheses_joint.csv) |
+| [Put–call parity](contribution/parity/README.md) | [Leakage check](results/summary/parity_summary.json) |
+| [VIX sensitivity](contribution/vix_pilot/README.md) | [33-day pilot](results/contribution/vix_pilot/metrics.csv) |
 
-## 4. Interpret the findings
+The panel in Table 4 uses same-day inputs and revised macroeconomic data. Those inputs [limit what we can conclude](docs/METHODS.md#differences-from-the-paper) about real-time forecasts.
 
-- The correction reduced AHBS IVRMSE by **39.46%** when transferring the surface to the next session. We found no statistically significant advantage over a network that predicts IV directly.
-- H4 evaluates surfaces on new dates using same-day predictors. Some predictors come from option quotes, and the ADS series includes revisions. These features limit what we can infer about real-time forecasting.
-- In H5, the adaptive mixture reduced IVRMSE by **62.26%** relative to AHBS + NN3. Across the full paired sample, the gains over linear interpolation and a constant-weight mixture were statistically insignificant. In an exploratory subgroup with gaps above 20 index points between neighboring strikes, the mixture reduced IVRMSE by **9.48%** relative to interpolation.
+---
 
-The saved settings describe the code and environment of the original runs before the project was reorganized into modules. BLAS implementations, floating-point arithmetic and revisions to the input series can affect new fits. Use step 1 to check the exact findings reported here.
+**Team 2 · Research Seminar 3** · [Replication code](replication/README.md) · [Team contributions](contribution/README.md)

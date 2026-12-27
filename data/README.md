@@ -22,7 +22,7 @@ Export gzipped, comma-separated UTF-8 CSV files from WRDS. Use lowercase headers
 
 Download the rate and spread components starting on December 31, 2015 or earlier. FRED files use ISO dates and two columns named `observation_date` and the series identifier. Missing values can be blank or a period. On bond market holidays, the code carries forward the most recent available observation.
 
-Run the commands below from the project root after [installing the dependencies](../README.md). The `--check` flag checks file availability and headers for panels that still need to be built. The build itself validates values and trading dates.
+Run the commands below from the project root after [installing the dependencies](../docs/REPRODUCE.md#install-dependencies-and-run-the-tests). The `--check` flag checks file availability and headers for panels that still need to be built. The build itself validates values and trading dates.
 
 ```bash
 python -m data_tools.build --stage options --check

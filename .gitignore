@@ -1,17 +1,35 @@
-# Private inputs, quote-level estimates and scratch output
-/data/raw/
-/data/sources/
-/data/private/
+# Keep only the input guide in data/. Outputs in results/ are curated aggregates.
+/data/*
+!/data/README.md
 /panel_spx/
 /runs/
 **/private/
+
+# Local exports, intermediate panels and contract-level predictions
+/*.csv
+quotes.csv
+index.csv
 *.parquet
+*.duckdb
+*.duckdb.wal
 *.gz
 *.npz
+*.npy
+*.rda
 *.mat
 *.zip
 *.pending
+
+# Credentials and local database profiles
 .env*
+.pgpass
+.pg_service.conf
+.wrds*
+.netrc
+*.pem
+*.key
+
+# Python, editors and OS metadata
 .venv/
 venv/
 __pycache__/
@@ -19,4 +37,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .ipynb_checkpoints/
+.idea/
 .DS_Store

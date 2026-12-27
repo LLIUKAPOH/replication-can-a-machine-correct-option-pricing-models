@@ -1,0 +1,53 @@
+<svg id="still" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 300" width="1024" height="300" role="img" aria-labelledby="title desc">
+<title id="title">Reconstructing implied volatility at hidden strikes</title>
+<desc id="desc">Lower error is better. On 257,432 paired quotes, three methods using neighboring strikes have very similar root mean squared errors. Only the difference between AHBS + NN3 and the adaptive mixture is statistically significant.</desc>
+<!-- Same-day interpolation. Source: results/contribution/h5/primary.csv, columns baseline_ivrmse_pp and alternative_ivrmse_pp. -->
+<style>
+text{fill:#f0f5fc;font:500 28px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.value{font:28px "SFMono-Regular",Consolas,"Liberation Mono",monospace;text-anchor:end;fill:currentColor}
+.title{font-size:23px;fill:#b9cade}
+@media (prefers-reduced-motion:no-preference) {
+  .trace{animation:reveal 1.05s cubic-bezier(.3,.1,.2,1) var(--delay) both}
+  @keyframes reveal{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+}
+#still:target * {animation:none !important}
+</style>
+<rect width="1024" height="300" rx="17" fill="#080f1b"/>
+<text x="32" y="44" class="title">Method</text>
+<text x="336" y="44" class="title">IV error in percentage points</text>
+<text x="991" y="44" class="title" text-anchor="end">RMSE</text>
+<path d="M32 64H992" stroke="#314358"/>
+<path d="M336 82V270" stroke="#415267" stroke-width="1.5"/>
+<g color="#ffb582" transform="translate(0 100)">
+  <text x="32" y="9">AHBS + NN3</text>
+  <path d="M336 0H836" stroke="#1b2d42" stroke-width="3"/>
+  <path d="M336 0h466.632" stroke="currentColor" stroke-opacity=".34" stroke-width="6"/>
+  <path d="M336 0h466.632" stroke="currentColor" stroke-width="6" pathLength="100" stroke-dasharray="100" class="trace" style="--delay:0.15s"/>
+  <circle cx="802.632" r="7" fill="currentColor"/>
+  <text x="991" y="9" class="value">0.16799</text>
+</g>
+<g color="#89dcff" transform="translate(0 153)">
+  <text x="32" y="9">Linear interpolation</text>
+  <path d="M336 0H836" stroke="#1b2d42" stroke-width="3"/>
+  <path d="M336 0h178.859" stroke="currentColor" stroke-opacity=".34" stroke-width="6"/>
+  <path d="M336 0h178.859" stroke="currentColor" stroke-width="6" pathLength="100" stroke-dasharray="100" class="trace" style="--delay:0.37s"/>
+  <circle cx="514.859" r="7" fill="currentColor"/>
+  <text x="991" y="9" class="value">0.06439</text>
+</g>
+<g color="#89dcff" transform="translate(0 206)">
+  <text x="32" y="9">Fixed mixture</text>
+  <path d="M336 0H836" stroke="#1b2d42" stroke-width="3"/>
+  <path d="M336 0h181.593" stroke="currentColor" stroke-opacity=".34" stroke-width="6"/>
+  <path d="M336 0h181.593" stroke="currentColor" stroke-width="6" pathLength="100" stroke-dasharray="100" class="trace" style="--delay:0.59s"/>
+  <circle cx="517.593" r="7" fill="currentColor"/>
+  <text x="991" y="9" class="value">0.06537</text>
+</g>
+<g color="#86efdb" transform="translate(0 259)">
+  <text x="32" y="9" style="fill:currentColor;font-weight:650">Adaptive mixture</text>
+  <path d="M336 0H836" stroke="#1b2d42" stroke-width="3"/>
+  <path d="M336 0h176.084" stroke="currentColor" stroke-opacity=".34" stroke-width="6"/>
+  <path d="M336 0h176.084" stroke="currentColor" stroke-width="6" pathLength="100" stroke-dasharray="100" class="trace" style="--delay:0.81s"/>
+  <circle cx="512.084" r="7" fill="currentColor"/>
+  <text x="991" y="9" class="value">0.06339</text>
+</g>
+</svg>

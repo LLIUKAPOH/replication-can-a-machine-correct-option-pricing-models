@@ -23,7 +23,7 @@ We split the strikes each day. Only strikes divisible by 10 are visible. The cal
 
 To check the statistics alone, run `python -m verification`. The command uses the saved aggregates and the Python standard library. Look for the three H5 rows in the table of nine comparisons.
 
-After [installing the dependencies](../../README.md), test feature construction, sample splits, network gradients, the Holm adjustment and missing observations. Without the private panel, ten tests run and three integration tests are skipped.
+After [installing the dependencies](../../docs/REPRODUCE.md#install-dependencies-and-run-the-tests), test feature construction, sample splits, network gradients, the Holm adjustment and missing observations. Without the private panel, ten tests run and three integration tests are skipped.
 
 ```bash
 python -m unittest -v contribution.h5.test_daily contribution.h5.test_gate contribution.h5.test_evaluate
